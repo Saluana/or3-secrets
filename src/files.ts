@@ -112,12 +112,25 @@ export function syncFile(path: string): void {
   }
 }
 export function outsideVault(vault: string, ...paths: string[]): void {
+  const vaultPath = resolve(vault);
+  const vaultStat = lstatSync(vaultPath, { bigint: true, throwIfNoEntry: false });
   const names = paths.map((path) => resolve(path));
   if (new Set(names).size !== names.length) fail('unsafe_path');
   for (const path of names) {
-    const rel = relative(resolve(vault), path);
+    const rel = relative(vaultPath, path);
     if (!rel || (!rel.startsWith('..' + sep) && rel !== '..' && !isAbsolute(rel)))
       fail('unsafe_path');
+    // A new vault has no filesystem identity yet. For an existing vault,
+    // also catch alternate spellings on case- or normalization-insensitive volumes.
+    if (!vaultStat) continue;
+    let current = path;
+    while (true) {
+      const st = lstatSync(current, { bigint: true, throwIfNoEntry: false });
+      if (st && st.dev === vaultStat.dev && st.ino === vaultStat.ino) fail('unsafe_path');
+      const parent = dirname(current);
+      if (current === parent) break;
+      current = parent;
+    }
   }
 }
 export function absent(path: string): void {

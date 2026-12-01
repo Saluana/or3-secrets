@@ -228,6 +228,7 @@ try {
     NUXT_SECRETS_SOCKET_PATH: socket,
     NUXT_SECRETS_TOKEN_FILE: token,
     NUXT_SECRETS_VAULT_ID: initialized.vaultId,
+    NUXT_SECRETS_SERVICE_UID: String(process.geteuid!()),
   });
   const startHost = async () => {
     const log = openSync(join(work, 'host.log'), 'a', 0o600);
