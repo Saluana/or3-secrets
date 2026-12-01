@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 const child = spawn(
   'bun',
   [
+    '--config=/dev/null',
     '--no-env-file',
     fileURLToPath(new URL('../dist/cli.js', import.meta.url)),
     ...process.argv.slice(2),

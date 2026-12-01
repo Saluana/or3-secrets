@@ -187,9 +187,19 @@ try {
     )
       throw new Error('Private provider configuration in browser bundle');
   }
-  server = spawn('node', [join(app, '.output/server/index.mjs')], {
+  const serverEntry = join(app, '.output/server/index.mjs');
+  // A deployed bundle must refuse the development vault before listening.
+  const production = spawnSync('node', [serverEntry], {
     cwd: app,
-    env: { ...env, NITRO_UNIX_SOCKET: join(real.dir, 'nuxt.sock') },
+    env: { ...env, NODE_ENV: 'production', NITRO_UNIX_SOCKET: join(real.dir, 'production.sock') },
+    timeout: 10000,
+    encoding: 'utf8',
+  });
+  if (!production.status || !production.stderr.includes('invalid_configuration'))
+    throw new Error('Production provider accepted same-user custody or failed for another reason');
+  server = spawn('node', [serverEntry], {
+    cwd: app,
+    env: { ...env, NODE_ENV: 'development', NITRO_UNIX_SOCKET: join(real.dir, 'nuxt.sock') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let logs = '';
@@ -238,6 +248,7 @@ try {
         hostRevision: pin.revision,
         artifactSha256: receipt.artifactSha256,
         packagedNuxtBuild: 'passed',
+        productionSameUid: 'refused',
         node: run('node', ['--version']).trim(),
         readBeforeOutage: 'passed',
         selectedOutage: '503 unavailable',

@@ -13,7 +13,7 @@ bun run format:check
 bun test --timeout 30000 tests
 ```
 
-The CLI launcher uses Bun with automatic `.env` loading disabled. `serve` never initializes storage. Initialization creates a random 32-byte master key outside the vault directory and a separate operator credential, both exclusively as `0600` files in `0700` directories. It prints an identity/checkpoint receipt, never the credentials. Supported platforms are macOS development and separately qualified Linux; Windows and network filesystems are unsupported.
+The installed CLI starts Bun with automatic dotenv loading disabled and an explicit empty Bun configuration. The invoking project cannot add startup preloads to a vault command. `serve` never initializes storage. Initialization creates a random 32-byte master key outside the vault directory and a separate operator credential, both exclusively as `0600` files in `0700` directories. It prints an identity/checkpoint receipt, never the credentials. Supported platforms are macOS development and separately qualified Linux; Windows and network filesystems are unsupported.
 
 Read [operations](docs/operations.md) for complete commands, backup/recovery, audit collection, private files, service identities, and rotation. The [local qualification record](https://github.com/Saluana/or3-secrets/blob/main/docs/local-qualification.md) maps the completed checklist to repeatable evidence and separates production acceptance. Read [security and API](docs/security.md) for formats and limits.
 
@@ -84,7 +84,7 @@ export default defineNuxtConfig({
 });
 ```
 
-Nuxt runtime overrides are `NUXT_SECRETS_PROVIDER`, `NUXT_SECRETS_NAMESPACE`, `NUXT_SECRETS_SOCKET_PATH`, `NUXT_SECRETS_TOKEN_FILE`, `NUXT_SECRETS_VAULT_ID`, and `NUXT_SECRETS_SERVICE_UID`. They contain paths/identity, **not bearer token contents or the master key**. No secret paths enter public runtime config. The module is skipped for static generation and `ssr: false`.
+Nuxt runtime overrides are `NUXT_SECRETS_PROVIDER`, `NUXT_SECRETS_NAMESPACE`, `NUXT_SECRETS_SOCKET_PATH`, `NUXT_SECRETS_TOKEN_FILE`, `NUXT_SECRETS_VAULT_ID`, and `NUXT_SECRETS_SERVICE_UID`. They contain paths/identity, **not bearer token contents or the master key**. The built-in provider requires an explicit numeric service UID. A production application must run as a non-root user whose effective UID differs from the vault service UID. Same-user local vaults require a development runtime. No secret paths enter public runtime config. The module is skipped for static generation and `ssr: false`.
 
 The initial consumer is remembered `host.secrets` in reviewed, package-backed trusted plugins. OR3 derives owner/workspace/plugin from its authenticated session and live sealed activation, rechecks grants, and correlates acting identity separately. `secrets.read` allows trusted plugin code to receive plaintext. Explicit session values remain activation memory; default/remember values use the selected service. Selected provider failures and unsupported activations fail closed. No existing localStorage, Dexie, connection, webhook, Connect, or background-job credentials are migrated. Old remembered values require explicit re-entry. An unselected provider preserves existing deployment behavior.
 

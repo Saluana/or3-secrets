@@ -101,12 +101,14 @@ scenario(
         ).status,
       ).toBe(0);
       await f.stop();
+      // A project-local Bun configuration must never affect the installed vault CLI.
+      writeFileSync(join(f.root, 'bunfig.toml'), 'preload = ["./absent-vault-test-fixture.ts"]\n');
       for (const delivery of ['terminal', 'direct'] as const) {
         for (const signal of ['SIGINT', 'SIGTERM'] as const) {
           const child = spawn(
             'node',
             [
-              'bin/or3-secrets.mjs',
+              join(project, 'bin/or3-secrets.mjs'),
               'serve',
               '--vault-dir',
               f.vault,
@@ -116,7 +118,7 @@ scenario(
               f.socket,
             ],
             {
-              cwd: project,
+              cwd: f.root,
               detached: true,
               stdio: ['ignore', 'pipe', 'pipe'],
               env: { ...process.env, PATH: `${join(process.execPath, '..')}:${process.env.PATH}` },

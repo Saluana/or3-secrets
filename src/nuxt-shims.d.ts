@@ -1,3 +1,6 @@
+interface ImportMeta {
+  readonly prerender?: boolean;
+}
 declare module '#imports' {
   export function useRuntimeConfig(): {
     secrets?: {

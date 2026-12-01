@@ -213,6 +213,28 @@ test('maintenance artifacts cannot alias either managed vault and survive subseq
         expect(existsSync(path)).toBe(false);
       }
     }
+    // A differently spelled directory can be the vault itself or an independent
+    // sibling, depending on the filesystem. Only the sibling may hold backups.
+    const alternative = join(f.root, 'VAULT');
+    const sameDirectory = existsSync(alternative);
+    if (!sameDirectory) mkdirSync(alternative, { mode: 0o700 });
+    const nested = join(alternative, 'archives');
+    mkdirSync(nested, { mode: 0o700 });
+    const archive = join(nested, 'snapshot.backup');
+    const archived = cli([
+      'backup',
+      '--vault-dir',
+      f.vault,
+      '--key-file',
+      f.key,
+      '--out-file',
+      archive,
+    ]);
+    if (sameDirectory) {
+      expect(archived.status).not.toBe(0);
+      expect(JSON.parse(archived.stderr).error.code).toBe('unsafe_path');
+    } else expect(archived.status).toBe(0);
+    expect(existsSync(archive)).toBe(!sameDirectory);
     const backup = join(f.root, 'safe.backup');
     expect(
       cli(['backup', '--vault-dir', f.vault, '--key-file', f.key, '--out-file', backup]).status,
